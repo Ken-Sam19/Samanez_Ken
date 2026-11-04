@@ -1,5 +1,5 @@
 <?php require __DIR__ . '/../../layouts/header.php'; ?>
-/**@var array $producto */
+
 <div class="card p-3">
     <h3>Editar Producto</h3>
     <form action="<?= BASE_URL ?>/admin/productos/actualizar" method="post">
@@ -25,7 +25,7 @@
             </div>
             <div class="col-md-8 form-group">
                 <label for="descripcion">Descripción :</label>
-                <textarea name="descripcion" id="descripcion" class="form-control" maxlength="500" rows="3"><?= htmlspecialchars($producto['descripcion'] ?? '', ENT_QUOTES, 'UTF-8') ?></textarea>
+                <textarea name="descripcion" id="descripcion" class="form-control" maxlength="500" rows="3" required><?= htmlspecialchars($producto['descripcion'] ?? '', ENT_QUOTES, 'UTF-8') ?></textarea>
             </div>
             <div class="col-md-2 form-group">
                 <label for="precio">Precio :</label>

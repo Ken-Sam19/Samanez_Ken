@@ -92,5 +92,11 @@ class Productos extends Model
         return $stmt->execute($params);
     }
 
-    public function eliminar() {}
+    public function eliminar($id) {
+        $sql = "DELETE FROM {$this->table} WHERE id = :id";
+        $params = [':id' => $id];
+        $preparado = self::$db->prepare($sql);
+        return $preparado->execute($params);
+
+    }
 }

@@ -114,19 +114,36 @@ class ProductosController extends Controller
 
     public function actualizar()
     {
-        $data = $_POST;
+        $datosFormulario = array_filter($_POST, 'is_scalar');
+        $data = $datosFormulario;
         $actualizado = false;
+        $camposRequeridos = ['id', 'categoria', 'codigo', 'nombre', 'descripcion', 'precio', 'stock', 'estado'];
+        $camposCompletos = true;
 
-        if (
-            !empty($data['id']) &&
-            !empty($data['categoria']) &&
-            !empty($data['codigo']) &&
-            !empty($data['nombre']) &&
-            isset($data['precio']) &&
-            isset($data['stock']) &&
-            isset($data['estado']) &&
-            in_array((string)$data['estado'], ['0', '1'], true)
-        ) {
+        foreach ($camposRequeridos as $campo) {
+            if (!isset($data[$campo])) {
+                $camposCompletos = false;
+                break;
+            }
+
+            $data[$campo] = trim((string)$data[$campo]);
+            if ($data[$campo] === '') {
+                $camposCompletos = false;
+                break;
+            }
+        }
+
+        $idValido = filter_var($data['id'] ?? null, FILTER_VALIDATE_INT) !== false &&
+            (int)$data['id'] > 0;
+        $categoriaValida = filter_var($data['categoria'] ?? null, FILTER_VALIDATE_INT) !== false &&
+            (int)$data['categoria'] > 0;
+        $precioValido = isset($data['precio']) && is_numeric($data['precio']) &&
+            is_finite((float)$data['precio']) && (float)$data['precio'] >= 0;
+        $stockValido = filter_var($data['stock'] ?? null, FILTER_VALIDATE_INT) !== false &&
+            (int)$data['stock'] >= 0;
+        $estadoValido = in_array((string)($data['estado'] ?? ''), ['0', '1'], true);
+
+        if ($camposCompletos && $idValido && $categoriaValida && $precioValido && $stockValido && $estadoValido) {
             $data['id'] = (int)$data['id'];
             $data['categoria'] = (int)$data['categoria'];
             $data['codigo'] = trim($data['codigo']);
@@ -155,7 +172,50 @@ class ProductosController extends Controller
             $_SESSION['flash_error'] = 'Faltan datos o son inválidos para actualizar el producto';
         }
 
-        header('Location: ' . BASE_URL . '/admin/productos');
+        if ($actualizado) {
+            header('Location: ' . BASE_URL . '/admin/productos');
+            exit;
+        }
+
+        $datos_2 = [
+            'id' => $datosFormulario['id'] ?? '',
+            'categoria_id' => $datosFormulario['categoria'] ?? '',
+            'codigo_sku' => $datosFormulario['codigo'] ?? '',
+            'nombre' => $datosFormulario['nombre'] ?? '',
+            'descripcion' => $datosFormulario['descripcion'] ?? '',
+            'precio_venta' => $datosFormulario['precio'] ?? '',
+            'stock_actual' => $datosFormulario['stock'] ?? '',
+            'activo' => $datosFormulario['estado'] ?? ''
+        ];
+        $categorias = $this->categoriamodel->categorias_select();
+
+        $this->view('admin/productos/editar', [
+            'isAdmin' => true,
+            'module' => 'admin',
+            'pageTitle' => 'Editar Producto',
+            'categorias' => $categorias,
+            'producto' => $datos_2
+        ]);
         exit;
+    }
+
+    public function eliminar($id)
+    {
+        $detalle_ventas = $this->ventamodel->ver_detalle_ventas_Id_producto($id);
+        if ($detalle_ventas) {
+            $_SESSION['flash_error'] = 'No se puede eliminar el producto porque tiene ventas asociadas';
+            header('Location: ' . BASE_URL . '/admin/productos');
+            exit;
+        } else {
+            $eliminar = $this->productomodel->eliminar($id);
+            if ($eliminar) {
+                $_SESSION['flash_success'] = 'Producto eliminado correctamente';
+            } else {
+                $_SESSION['flash_error'] = 'Error al eliminar el producto';
+            }
+
+            header('Location: ' . BASE_URL . '/admin/productos');
+            exit;
+        }
     }
 }

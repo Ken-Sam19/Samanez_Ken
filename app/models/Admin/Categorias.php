@@ -8,7 +8,7 @@ class Categorias extends Model{
     protected $table = 'categorias';
 
     public function guardar($data){
-        if (empty($data['nombre']) && empty($data['descripcion'])) {
+        if (empty($data['nombre'])) {
             return false;
         }
 
@@ -32,6 +32,14 @@ class Categorias extends Model{
 
         $stmt = self::$db->prepare($sql);
         return $stmt->execute($params);
+    }
+
+    public function buscarPorId($id)
+    {
+        $sql = "SELECT id, nombre, descripcion FROM {$this->table} WHERE id = :id";
+        $stmt = self::$db->prepare($sql);
+        $stmt->execute([':id' => (int)$id]);
+        return $stmt->fetch(PDO::FETCH_ASSOC);
     }
 
 

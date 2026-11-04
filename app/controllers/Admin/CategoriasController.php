@@ -58,15 +58,47 @@ class CategoriasController extends Controller
         ]);
         exit;
     }
+
+    public function editar($id)
+    {
+        if (!\Core\Auth::esAdmin()) {
+            http_response_code(403);
+            $this->view('admin/categorias/editar', [
+                'isAdmin' => true,
+                'module' => 'admin',
+                'pageTitle' => 'Editar Categoría',
+                'categoria' => null
+            ]);
+            exit;
+        }
+
+        $categoria = $this->categoriaModel->buscarPorId($id);
+        if (!$categoria) {
+            $_SESSION['flash_error'] = 'No se encontró la categoría solicitada';
+            header('Location: ' . BASE_URL . '/admin/categorias');
+            exit;
+        }
+
+        $this->view('admin/categorias/editar', [
+            'isAdmin' => true,
+            'module' => 'admin',
+            'pageTitle' => 'Editar Categoría',
+            'categoria' => $categoria
+        ]);
+        exit;
+    }
+
     public function guardar()
     {
-        if(\Core\Auth::esAdmin()): 
-            $data =[
-                'nombre' => $_POST['nombre'],
-                'descripcion' => $_POST['descripcion']
+        if (\Core\Auth::esAdmin()) {
+            $data = [
+                'id' => $_POST['id'] ?? null,
+                'nombre' => trim($_POST['nombre'] ?? ''),
+                'descripcion' => trim($_POST['descripcion'] ?? '')
             ];
             $this->categoriaModel->guardar($data);
-        endif;
+        }
+
         header('Location: ' . BASE_URL . '/admin/categorias');
         exit;
     }
