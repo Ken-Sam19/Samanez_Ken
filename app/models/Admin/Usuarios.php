@@ -91,7 +91,98 @@ class Usuarios extends Model
 
     public function eliminar(int $id)
     {
-        $stmt = self::$db->prepare("DELETE FROM {$this->table} WHERE id = :id");
+        self::$db->beginTransaction();
+        try {
+            $stmt = self::$db->prepare("UPDATE {$this->table} SET activo = 0 WHERE id = :id AND activo = 1");
+            $stmt->execute([':id' => $id]);
+            if ($stmt->rowCount() === 0) {
+                self::$db->rollBack();
+                return false;
+            }
+
+            $stmt = self::$db->prepare("UPDATE sesiones SET activa = 0 WHERE usuario_id = :id AND activa = 1");
+            $stmt->execute([':id' => $id]);
+            self::$db->commit();
+            return true;
+        } catch (\Throwable $e) {
+            if (self::$db->inTransaction()) {
+                self::$db->rollBack();
+            }
+            throw $e;
+        }
+    }
+
+    public function restaurar(int $id): bool
+    {
+        $stmt = self::$db->prepare("UPDATE {$this->table} SET activo = 1 WHERE id = :id AND activo = 0");
         return $stmt->execute([':id' => $id]) && $stmt->rowCount() > 0;
+    }
+
+    public function buscarActivoPorEmail(string $email): ?array
+    {
+        $sql = "SELECT id, nombre, apellidos, email
+                FROM {$this->table}
+                WHERE email = :email AND activo = 1
+                LIMIT 1";
+        $stmt = self::$db->prepare($sql);
+        $stmt->execute([':email' => $email]);
+        $usuario = $stmt->fetch(PDO::FETCH_ASSOC);
+
+        return $usuario ?: null;
+    }
+
+    public function guardarTokenRecuperacion(int $id, string $token): bool
+    {
+        $sql = "UPDATE {$this->table}
+                SET reset_password = 1, token_password = :token
+                WHERE id = :id AND activo = 1";
+        $stmt = self::$db->prepare($sql);
+        $stmt->execute([':token' => $token, ':id' => $id]);
+
+        return $stmt->rowCount() === 1;
+    }
+
+    public function buscarUsuarioConTokenRecuperacion(int $id): ?array
+    {
+        $sql = "SELECT id, nombre, apellidos, email, token_password
+                FROM {$this->table}
+                WHERE id = :id AND activo = 1 AND reset_password = 1
+                LIMIT 1";
+        $stmt = self::$db->prepare($sql);
+        $stmt->execute([':id' => $id]);
+        $usuario = $stmt->fetch(PDO::FETCH_ASSOC);
+
+        return $usuario ?: null;
+    }
+
+    public function limpiarTokenRecuperacion(int $id, string $token): bool
+    {
+        $sql = "UPDATE {$this->table}
+                SET reset_password = 0, token_password = ''
+                WHERE id = :id AND reset_password = 1 AND token_password = :token";
+        $stmt = self::$db->prepare($sql);
+        $stmt->execute([':id' => $id, ':token' => $token]);
+
+        return $stmt->rowCount() === 1;
+    }
+
+    public function actualizarPasswordConToken(int $id, string $token, string $passwordHash): bool
+    {
+        $sql = "UPDATE {$this->table}
+                SET password_hash = :password_hash,
+                    reset_password = 0,
+                    token_password = ''
+                WHERE id = :id
+                    AND activo = 1
+                    AND reset_password = 1
+                    AND token_password = :token";
+        $stmt = self::$db->prepare($sql);
+        $stmt->execute([
+            ':password_hash' => $passwordHash,
+            ':id' => $id,
+            ':token' => $token
+        ]);
+
+        return $stmt->rowCount() === 1;
     }
 }

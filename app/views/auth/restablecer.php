@@ -4,17 +4,19 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Login - SIGI</title>
+  <title><?= htmlspecialchars($pageTitle ?? 'Restablecer contraseña', ENT_QUOTES, 'UTF-8') ?> - SISVENTAS</title>
   <link rel="stylesheet" href="https://stackpath.bootstrapcdn.com/bootstrap/4.5.2/css/bootstrap.min.css">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.15.4/css/all.min.css">
   <?php
-  if ($datosSistema['favicon'] != '') {
-    $ruta_favicon = BASE_URL . '/images/' . $datosSistema['favicon'];
-  } else {
-    $ruta_favicon = BASE_URL . '/img/favicon.ico';
-  }
+  $ruta_favicon = !empty($datosSistema['favicon'])
+    ? BASE_URL . '/images/' . $datosSistema['favicon']
+    : BASE_URL . '/img/favicon.ico';
+  $ruta_logo = !empty($datosSistema['logo'])
+    ? BASE_URL . '/images/' . $datosSistema['logo']
+    : BASE_URL . '/img/logo_completo.png';
+  $colorFondo = $datosSistema['color_correo'] ?? '#062758';
   ?>
-  <link rel="icon" type="image/x-icon" href="<?= $ruta_favicon ?>">
+  <link rel="icon" type="image/x-icon" href="<?= htmlspecialchars($ruta_favicon, ENT_QUOTES, 'UTF-8') ?>">
   <style>
     body {
 
@@ -41,25 +43,18 @@
 
 ?>
 
-<body style="background-color: <?= $datosSistema['color_correo'] ?>;">
+<body style="background-color: <?= htmlspecialchars($colorFondo, ENT_QUOTES, 'UTF-8') ?>;">
   <div class="container d-flex align-items-center justify-content-center login-container">
     <div class="col-md-6 col-lg-6">
       <div class="card p-4">
         <div class="text-center">
-          <?php
-          if ($datosSistema['logo'] != '') {
-            $ruta_logo = BASE_URL . '/images/' . $datosSistema['logo'];
-          } else {
-            $ruta_logo = BASE_URL . '/img/logo_completo.png';
-          }
-          ?>
-          <img src="<?= $ruta_logo ?>" alt="Logo SIGI" class="logo">
-          <h4 class="mb-2">SIGI</h4>
-          <p class="text-muted mb-4">Sistema Integrado de Gestión Institucional</p>
+          <img src="<?= htmlspecialchars($ruta_logo, ENT_QUOTES, 'UTF-8') ?>" alt="Logo SISVENTAS" class="logo">
+          <h4 class="mb-2"><?= htmlspecialchars($datosSistema['nombre_corto'], ENT_QUOTES, 'UTF-8') ?></h4>
+          <p class="text-muted mb-4">Sistema de Ventas</p>
         </div>
         <?php if (!empty($_SESSION['flash_success'])): ?>
           <div class="alert alert-success alert-dismissible">
-            <?= $_SESSION['flash_success'] ?>
+            <?= htmlspecialchars((string) $_SESSION['flash_success'], ENT_QUOTES, 'UTF-8') ?>
             <button type="button" class="close" data-dismiss="alert" aria-label="Close">
               <span aria-hidden="true">&times;</span>
             </button>
@@ -69,7 +64,7 @@
 
         <?php if (!empty($_SESSION['flash_error'])): ?>
           <div class="alert alert-danger alert-dismissible">
-            <?= $_SESSION['flash_error'] ?>
+            <?= htmlspecialchars((string) $_SESSION['flash_error'], ENT_QUOTES, 'UTF-8') ?>
             <button type="button" class="close" data-dismiss="alert" aria-label="Close">
               <span aria-hidden="true">&times;</span>
             </button>
@@ -101,7 +96,9 @@
               </div>
             </div>
           </div>
+          <small class="form-text text-muted mb-3">Usa al menos 8 caracteres, una mayúscula, un número y un símbolo.</small>
           <button type="submit" class="btn btn-primary btn-block">Guardar</button>
+          <a href="<?= BASE_URL ?>/login" class="btn btn-link btn-block">Volver al inicio de sesión</a>
         </form>
       </div>
     </div>

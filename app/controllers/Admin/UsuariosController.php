@@ -133,20 +133,46 @@ class UsuariosController extends Controller
     public function eliminar($id)
     {
         $id = filter_var($id, FILTER_VALIDATE_INT);
-        if ($id === false || $id < 1) {
+        if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST') {
+            $_SESSION['flash_error'] = 'La solicitud para eliminar al usuario no es válida';
+        } elseif ($id === false || $id < 1) {
             $_SESSION['flash_error'] = 'El usuario solicitado no es válido';
         } elseif ((int)$id === (int)($_SESSION['user_id'] ?? 0)) {
-            $_SESSION['flash_error'] = 'No puedes eliminar tu propio usuario';
+            $_SESSION['flash_error'] = 'No puedes marcar tu propio usuario como eliminado';
         } else {
             try {
                 if ($this->usuarioModel->eliminar((int)$id)) {
-                    $_SESSION['flash_success'] = 'Usuario eliminado correctamente';
+                    $_SESSION['flash_success'] = 'Usuario marcado como eliminado';
                 } else {
-                    $_SESSION['flash_error'] = 'No se encontró el usuario o no se pudo eliminar';
+                    $_SESSION['flash_error'] = 'No se encontró el usuario activo';
                 }
             } catch (PDOException $e) {
                 error_log($e->getMessage());
-                $_SESSION['flash_error'] = 'No se pudo eliminar el usuario porque tiene registros asociados';
+                $_SESSION['flash_error'] = 'No se pudo marcar el usuario como eliminado';
+            }
+        }
+
+        header('Location: ' . BASE_URL . '/admin/usuarios');
+        exit;
+    }
+
+    public function restaurar($id)
+    {
+        $id = filter_var($id, FILTER_VALIDATE_INT);
+        if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST') {
+            $_SESSION['flash_error'] = 'La solicitud para restaurar al usuario no es válida';
+        } elseif ($id === false || $id < 1) {
+            $_SESSION['flash_error'] = 'El usuario solicitado no es válido';
+        } else {
+            try {
+                if ($this->usuarioModel->restaurar((int)$id)) {
+                    $_SESSION['flash_success'] = 'Usuario restaurado correctamente';
+                } else {
+                    $_SESSION['flash_error'] = 'No se encontró un usuario eliminado para restaurar';
+                }
+            } catch (PDOException $e) {
+                error_log($e->getMessage());
+                $_SESSION['flash_error'] = 'No se pudo restaurar el usuario';
             }
         }
 
