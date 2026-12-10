@@ -57,7 +57,7 @@ class Categorias extends Model{
         return ['data' => $data, 'total' => count($data)];
     }
    public function categorias_select(){
-        $sql = "SELECT id, nombre FROM {$this->table} WHERE activo = 1";
+        $sql = "SELECT id, nombre, descripcion FROM {$this->table} WHERE activo = 1 ORDER BY nombre ASC";
         // preparar y ejecutar la consulta
         $stmt = self::$db->prepare($sql); 
         $stmt->execute();
